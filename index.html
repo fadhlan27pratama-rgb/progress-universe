@@ -363,22 +363,73 @@ loginBtn.addEventListener('click',async()=>{
 });
 syncBtn.addEventListener('click',async()=>{try{await pushStudent();}catch(e){say('Sinkronisasi gagal: '+e.message);}});
 logoutBtn.addEventListener('click',async()=>{if(auth)await signOut(auth);});
-document.getElementById('saveFeedback').addEventListener('click',async()=>{
- if(currentRole!=='supervisor')return;
- const reports=await getDocs(collection(db,'reports'));
- const first=reports.docs[0];
- if(!first){say('Belum ada laporan Student untuk diberi feedback.');return;}
- await updateDoc(doc(db,'reports',first.id),{supervisorFeedback:document.getElementById('supervisorFeedback').value,feedbackAt:serverTimestamp()});
- say('Feedback tersimpan.');
+
+reportsList.addEventListener('click', async (e) => {
+  const btn = e.target.closest('.save-report-feedback');
+  if (!btn) return;
+  if (currentRole !== 'supervisor') return;
+
+  const card = btn.closest('[data-report-id]');
+  const reportId = card.dataset.reportId;
+  const feedback = card.querySelector('.report-feedback').value.trim();
+
+  if (!feedback) {
+    say('Tulis feedback terlebih dahulu.');
+    return;
+  }
+
+  try {
+    await updateDoc(doc(db, 'reports', reportId), {
+      supervisorFeedback: feedback,
+      feedbackAt: serverTimestamp()
+    });
+    say('✓ Feedback berhasil disimpan.');
+    await loadSupervisorReports();
+  } catch (e) {
+    say('Gagal menyimpan feedback: ' + e.message);
+  }
 });
-async function loadSupervisorReports(){
- const snap=await getDocs(collection(db,'reports'));
- if(!snap.size){reportsList.textContent='Belum ada laporan Student.';return;}
- reportsList.innerHTML=snap.docs.map(d=>{
-  const r=d.data(),st=r.state||{},checks=st.checks||{},done=Object.values(checks).filter(Boolean).length,miss=Object.entries(st.missReasons||{}).filter(([k,v])=>String(v).trim());
-  return `<div class="card" style="margin:8px 0"><b>${r.displayName||r.email||'Student'}</b><small>Update: ${r.updatedAt?.toDate?.().toLocaleString?.()||'Belum tersedia'}</small><p>${done} checklist selesai · ${miss.length} keterangan miss</p>${miss.map(([k,v])=>`<p><b>${k}</b>: ${String(v).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</p>`).join('')}<details><summary>Lihat data laporan</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">${JSON.stringify(st,null,2)}</pre></details></div>`;
- }).join('');
+
+async function loadSupervisorReports() {
+  const snap = await getDocs(collection(db, 'reports'));
+
+  if (!snap.size) {
+    reportsList.textContent = 'Belum ada laporan Student.';
+    return;
+  }
+
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[c]);
+
+  reportsList.innerHTML = snap.docs.map(d => {
+    const r = d.data();
+    const st = r.state || {};
+    const checks = st.checks || {};
+    const done = Object.values(checks).filter(Boolean).length;
+    const feedback = r.supervisorFeedback || '';
+
+    return `
+      <div class="card" data-report-id="${esc(d.id)}" style="margin:8px 0">
+        <b>${esc(r.displayName || r.email || 'Student')}</b>
+        <p><small>Update: ${r.updatedAt?.toDate?.()?.toLocaleString?.() || 'Belum tersedia'}</small></p>
+        <p>${done} checklist selesai dari ${Object.keys(checks).length}</p>
+        <details>
+          <summary>Lihat data laporan</summary>
+          <pre style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(JSON.stringify(st, null, 2))}</pre>
+        </details>
+        <label>Feedback Ustadzah</label>
+        <textarea class="report-feedback" rows="3" style="width:100%">${esc(feedback)}</textarea>
+        <button type="button" class="save-report-feedback">Simpan feedback</button>
+      </div>
+    `;
+  }).join('');
 }
+
 window.addEventListener('mpu-state-changed',()=>{if(currentRole==='student')pushStudent().catch(e=>say('Sync gagal: '+e.message));});
 </script>
 
