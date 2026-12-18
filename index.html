@@ -146,33 +146,95 @@ function stat(a){let n=a.filter(t=>state.checks[t.id]).length;return {n,total:a.
 function totalxp(){return all.flat().filter(t=>state.checks[t.id]).reduce((s,t)=>s+t.xp,0)}
 function setring(id,p){$(''+id).style.strokeDashoffset=307.9*(1-p/100)}
 
-function buildCity(count){
- const W=900,base=286;let out=`<svg viewBox="0 0 ${W} 300" role="img" aria-label="${count} gedung cyberpunk telah dibangun"><defs>
- <linearGradient id="tower" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#294b7c"/><stop offset=".48" stop-color="#172747"/><stop offset="1" stop-color="#0a1428"/></linearGradient>
- <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff0b5"/><stop offset="1" stop-color="#d69b4d"/></linearGradient>
- <filter id="glow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><path d="M0 ${base}H${W}" stroke="#42dff4" stroke-opacity=".22" stroke-width="2"/>`;
- if(!count)out+=`<g opacity=".5"><path d="M90 270h720M160 250h580" stroke="#4ddff0" stroke-dasharray="5 9" stroke-opacity=".4"/><text x="450" y="232" fill="#b5c9e9" text-anchor="middle" font-size="12" letter-spacing="4">READY FOR YOUR FIRST LANDMARK</text></g>`;
- const widths=Array.from({length:count},(_,i)=>34+Math.min(22,i*1.7)),gap=count>=12?5:count>=8?8:count>=5?13:20,total=widths.reduce((a,b)=>a+b,0)+gap*(count-1);let x=(W-total)/2;
- for(let i=0;i<count;i++){const w=widths[i],h=78+i*13.2,top=base-h,neon=i%3===0?'#5beaff':i%3===1?'#ff64c7':'#b49aff',type=i%5;
- out+=`<g transform="translate(${x},0)"><rect x="-4" y="${base-17}" width="${w+8}" height="17" fill="#152b49" stroke="${neon}" stroke-opacity=".8"/>`;
- if(type===0)out+=`<path d="M0 ${base}V${top+22}L${w*.5} ${top}L${w} ${top+22}V${base}Z" fill="url(#tower)" stroke="${neon}" stroke-width="1.5"/><path d="M${w*.5} ${top}V${top-15-i*.4}" stroke="${neon}" stroke-width="2" filter="url(#glow)"/>`;
- else if(type===1)out+=`<path d="M0 ${base}V${top+14}L${w*.18} ${top+14}L${w*.3} ${top}H${w*.72}L${w*.84} ${top+14}H${w}V${base}Z" fill="url(#tower)" stroke="${neon}" stroke-width="1.3"/><rect x="${w*.28}" y="${top-9}" width="${w*.44}" height="9" fill="#253d67" stroke="${neon}"/>`;
- else if(type===2)out+=`<rect x="0" y="${top+12}" width="${w}" height="${h-12}" fill="url(#tower)" stroke="${neon}" stroke-width="1.3"/><rect x="${w*.17}" y="${top}" width="${w*.66}" height="13" fill="#263c65" stroke="${neon}"/><path d="M${w*.5} ${top}v-19" stroke="${neon}" stroke-width="2"/>`;
- else if(type===3)out+=`<path d="M0 ${base}V${top+30}L${w*.2} ${top+30}V${top+10}L${w*.5} ${top}L${w*.8} ${top+10}V${top+30}H${w}V${base}Z" fill="url(#tower)" stroke="${neon}" stroke-width="1.4"/><path d="M${w*.5} ${top}v-24m-7 9h14" stroke="url(#gold)" stroke-width="2"/>`;
- else out+=`<path d="M0 ${base}V${top+18}Q${w*.5} ${top-8} ${w} ${top+18}V${base}Z" fill="url(#tower)" stroke="${neon}" stroke-width="1.4"/><path d="M${w*.5} ${top+2}v-17" stroke="${neon}" stroke-width="2"/>`;
- const rows=Math.max(3,Math.floor((h-28)/15)),cols=Math.max(2,Math.floor(w/10));
- for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const wx=5+c*((w-10)/cols),wy=top+25+r*Math.min(15,(h-34)/rows);if(wy<base-19)out+=`<rect x="${wx.toFixed(1)}" y="${wy.toFixed(1)}" width="3.2" height="5.2" rx=".6" fill="${(r+c+i)%4===0?'#ffe8a6':neon}" opacity="${.48+((r+c)%3)*.16}"/>`;}
- out+=`<path d="M2 ${top+Math.min(35,h*.25)}H${w-2}M2 ${base-22}H${w-2}" stroke="${neon}" stroke-opacity=".8" stroke-width="1.4" filter="url(#glow)"/>`;
- if(i>=4)out+=`<path d="M${w*.15} ${top+45}H${w*.85}M${w*.15} ${top+49}H${w*.85}" stroke="#fff0bd" stroke-opacity=".45"/>`;
- if(i>=8)out+=`<rect x="${w*.25}" y="${base-37}" width="${w*.5}" height="13" fill="#263d61" stroke="url(#gold)" stroke-width="1"/>`;
- out+=`</g>`;x+=w+gap;}
- return out+`<path d="M0 ${base+1}H${W}" stroke="#55eaff" stroke-width="2" stroke-opacity=".65" filter="url(#glow)"/></svg>`;
+
+function buildCity(completedFlags){
+ const W=900,base=286;
+ let out=`<svg viewBox="0 0 900 300" role="img" aria-label="14 slot perkembangan kota">
+ <defs>
+  <linearGradient id="tower" x1="0" y1="0" x2="1" y2="1">
+   <stop stop-color="#294b7c"/>
+   <stop offset=".5" stop-color="#172747"/>
+   <stop offset="1" stop-color="#0a1428"/>
+  </linearGradient>
+  <filter id="glow">
+   <feGaussianBlur stdDeviation="3" result="b"/>
+   <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+ </defs>
+ <path d="M0 ${base}H${W}" stroke="#42dff4" stroke-opacity=".3" stroke-width="2"/>`;
+
+ for(let i=0;i<14;i++){
+  const x=12+i*63;
+  const w=46;
+  const built=completedFlags[i];
+  const h=78+i*9;
+  const top=base-h;
+  const neon=i%3===0?'#5beaff':i%3===1?'#ff64c7':'#b49aff';
+
+  // Fondasi tetap ada untuk setiap hari
+  out+=`<g transform="translate(${x},0)">
+   <rect x="0" y="${base-13}" width="${w}" height="13"
+    fill="${built?'#152b49':'#101b30'}"
+    stroke="${built?neon:'#35415a'}"
+    stroke-opacity="${built?'.8':'.35'}"/>`;
+
+  // Slot kosong jika hari belum mencapai 70%
+  if(!built){
+   out+=`<path d="M5 ${base-18}H${w-5}"
+    stroke="#52627c" stroke-opacity=".35"
+    stroke-dasharray="3 4"/>`;
+  }else{
+   // Gedung bertambah tinggi berdasarkan nomor hari
+   out+=`<path d="M0 ${base}V${top+18}
+    L${w/2} ${top}L${w} ${top+18}V${base}Z"
+    fill="url(#tower)" stroke="${neon}" stroke-width="1.5"/>
+
+    <path d="M${w/2} ${top}V${top-12-i*.25}"
+    stroke="${neon}" stroke-width="2" filter="url(#glow)"/>`;
+
+   // Jendela
+   const rows=Math.max(3,Math.floor(h/16));
+   for(let r=0;r<rows;r++){
+    for(let c=0;c<3;c++){
+     const wx=7+c*14;
+     const wy=top+25+r*13;
+     if(wy<base-18){
+      out+=`<rect x="${wx}" y="${wy}" width="5" height="6"
+       rx="1" fill="${(r+c)%3===0?'#ffe8a6':neon}"
+       opacity=".85"/>`;
+     }
+    }
+   }
+
+   // Detail tambahan untuk gedung pada hari-hari berikutnya
+   if(i>=5){
+    out+=`<path d="M5 ${top+45}H${w-5}"
+     stroke="#fff0bd" stroke-opacity=".55"/>`;
+   }
+   if(i>=9){
+    out+=`<rect x="10" y="${base-35}" width="${w-20}" height="12"
+     fill="#263d61" stroke="#ffe8a6"/>`;
+   }
+  }
+
+  out+=`<text x="${w/2}" y="298" text-anchor="middle"
+   font-size="8" fill="#9baac8">${i+1}</text></g>`;
+ }
+
+ return out+`</svg>`;
 }
 
+
 window.reloadPlanner=()=>{try{state=JSON.parse(localStorage.getItem('mpu-v1'))||state;state.checks=state.checks||{};state.notes=state.notes||{};state.evaluations=state.evaluations||{};state.missReasons=state.missReasons||{};renderDaily();renderHome();}catch(e){}};
-function renderHome(){let s=stat(all[day-1]),z=stat(all.flat()),xp=totalxp(),lv=Math.floor(xp/100)+1;$('pct').textContent=s.p+'%';setring('arc',s.p);$('todaybar').style.width=s.p+'%';$('todaystatus').textContent=s.p===100?'Mission complete!':s.p?'Mission in progress':'Mission not started';$('count').textContent=`${s.n} dari ${s.total} tugas selesai`;$('totalpct').textContent=z.p+'% total';$('totalbar').style.width=z.p+'%';$('xp').textContent=xp;$('level').textContent=lv;let streak=0,completedDays=0;for(let i=0;i<14;i++){let dp=stat(all[i]).p;if(dp>=70){completedDays++;if(i===streak)streak++;}}$('streak').textContent=streak;
+function renderHome(){let s=stat(all[day-1]),z=stat(all.flat()),xp=totalxp(),lv=Math.floor(xp/100)+1;$('pct').textContent=s.p+'%';setring('arc',s.p);$('todaybar').style.width=s.p+'%';$('todaystatus').textContent=s.p===100?'Mission complete!':s.p?'Mission in progress':'Mission not started';$('count').textContent=`${s.n} dari ${s.total} tugas selesai`;$('totalpct').textContent=z.p+'% total';$('totalbar').style.width=z.p+'%';$('xp').textContent=xp;$('level').textContent=lv;let streak=0;
+const completedFlags=all.map(a=>stat(a).p>=70);
+let completedDays=completedFlags.filter(Boolean).length;
+
+for(let i=0;i<14;i++){
+ if(completedFlags[i] && i===streak) streak++;
+}$('streak').textContent=streak;
 let stage=Math.min(5,Math.ceil(completedDays/3));
-let worlds=['Empty Development Zone','First Landmark','Neon District','Skyline District','Luxury Megacity','Cyberpunk Capital'];$('world').textContent=worlds[Math.min(5,Math.floor(completedDays/3))];$('stage').textContent=`${completedDays}/14 BUILDINGS · ${completedDays===14?'CITY COMPLETE':'CONSTRUCTION IN PROGRESS'}`;$('cityCaption').textContent=`${completedDays} / 14 BUILDINGS CONSTRUCTED`;$('citySkyline').innerHTML=buildCity(completedDays);let p=project(day);$('focus').innerHTML=[['English','60 menit'],['Materi sekolah (Academic)','50–60 menit'],[`Fokus: ${p[0]}`,'40 menit'],[`Sekunder: ${secondaryProject(day)[0]}`,(day-1)%7===6?'Istirahat':'20 menit']].map(x=>`<div class="metric"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}
+let worlds=['Empty Development Zone','First Landmark','Neon District','Skyline District','Luxury Megacity','Cyberpunk Capital'];$('world').textContent=worlds[Math.min(5,Math.floor(completedDays/3))];$('stage').textContent=`${completedDays}/14 BUILDINGS · ${completedDays===14?'CITY COMPLETE':'CONSTRUCTION IN PROGRESS'}`;$('cityCaption').textContent=`${completedDays} / 14 BUILDINGS CONSTRUCTED`;$('citySkyline').innerHTML=buildCity(completedFlags);let p=project(day);$('focus').innerHTML=[['English','60 menit'],['Materi sekolah (Academic)','50–60 menit'],[`Fokus: ${p[0]}`,'40 menit'],[`Sekunder: ${secondaryProject(day)[0]}`,(day-1)%7===6?'Istirahat':'20 menit']].map(x=>`<div class="metric"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}
 
 function renderAccountability(percent){
  const record=state.evaluations[day]||{};
@@ -242,7 +304,7 @@ const firebaseConfig = {
 // Isi dengan email Student dan Supervisor yang diizinkan.
 // Gunakan Firebase Authentication UID (bukan alamat email) agar email pribadi
 // tidak perlu ditulis di repository GitHub publik.
-const STUDENT_UID = "ISI_UID_SISWA";
+const STUDENT_UID = "0WxIE1ZIj9VLgpzBS2xySKGa0ho2";
 const SUPERVISOR_UID = "ISI_UID_USTADZAH";
 
 const statusEl=document.getElementById('cloudStatus');
