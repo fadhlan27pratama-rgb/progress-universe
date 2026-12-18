@@ -325,7 +325,7 @@ function showRole(){
  document.getElementById('roleInfo').textContent=currentUser?`Login: ${currentUser.email} · Role: ${currentRole}`:'Akun Student mengisi laporan. Akun Supervisor dapat melihat laporan dan memberi umpan balik.';
 }
 try{
- if(firebaseConfig.apiKey.startsWith('GANTI_')) say('Menunggu konfigurasi Firebase. Ikuti README_SETUP terlebih dahulu.');
+ if(!allowed(user.uid)){say('Akun ini belum diizinkan. Pastikan UID sudah dimasukkan ke konfigurasi.');await signOut(auth);return;}
  else {app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);
  onAuthStateChanged(auth,async user=>{
   currentUser=user;currentRole=null;
