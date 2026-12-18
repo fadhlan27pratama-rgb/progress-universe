@@ -324,22 +324,51 @@ function showRole(){
  feedbackPanel.style.display=currentRole==='supervisor'?'block':'none';
  document.getElementById('roleInfo').textContent=currentUser?`Login: ${currentUser.email} · Role: ${currentRole}`:'Akun Student mengisi laporan. Akun Supervisor dapat melihat laporan dan memberi umpan balik.';
 }
-try{
- if(!allowed(user.uid)){say('Akun ini belum diizinkan. Pastikan UID sudah dimasukkan ke konfigurasi.');await signOut(auth);return;}
- else {app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);
- onAuthStateChanged(auth,async user=>{
-  currentUser=user;currentRole=null;
-  if(user){
-   if(!allowed(user.uid)){say('Akun ini belum diizinkan. Pastikan UID sudah dimasukkan ke konfigurasi.');await signOut(auth);currentUser=null;showRole();return;}
-   currentRole=user.uid===STUDENT_UID?'student':'supervisor';
-   say(`Terhubung sebagai ${currentRole}.`);
-   if(currentRole==='student') await pullStudent();
-   else await loadSupervisorReports();
-  } else say('Belum login. Data lokal tetap tersimpan di perangkat ini.');
-  showRole();
- });
- }
-}catch(e){say('Firebase belum siap: '+e.message);}
+
+try {
+  app = initializeApp(firebaseConfig);
+  auth = getAuth(app);
+  db = getFirestore(app);
+
+  onAuthStateChanged(auth, async user => {
+    currentUser = user;
+    currentRole = null;
+
+    if (user) {
+      if (!allowed(user.uid)) {
+        say('Akun ini belum diizinkan.');
+        await signOut(auth);
+        currentUser = null;
+        showRole();
+        return;
+      }
+
+      currentRole = user.uid === STUDENT_UID
+        ? 'student'
+        : 'supervisor';
+
+      say(`Terhubung sebagai ${currentRole}.`);
+
+      try {
+        if (currentRole === 'student') {
+          await pullStudent();
+        } else {
+          await loadSupervisorReports();
+        }
+      } catch (error) {
+        say('Gagal memuat data cloud: ' + error.message);
+      }
+    } else {
+      say('Belum login. Data lokal tetap tersimpan di perangkat ini.');
+    }
+
+    showRole();
+  });
+
+} catch (e) {
+  say('Firebase belum siap: ' + e.message);
+}
+
 async function pullStudent(){
  const ref=doc(db,'reports',currentUser.uid),snap=await getDoc(ref);
  if(snap.exists()){
