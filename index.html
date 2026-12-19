@@ -261,23 +261,23 @@ function renderAccountability(percent){
 
 function renderDaily(){let a=all[day-1],s=stat(a),p=project(day);$('missionSpotlight').innerHTML=`<div class="eyebrow">TODAY'S PROJECT PLAN</div><h2 style="margin:6px 0">Fokus utama · ${p[0]}</h2><p class="muted">40 menit · ${p[1]}</p><div class="metric"><span>Proyek sekunder · ${secondaryProject(day)[0]}</span><b>${(day-1)%7===6?'Istirahat':'20 menit'}</b></div><p class="muted">${secondaryProject(day)[1]}</p><small class="muted">Total sesi proyek sekitar 60 menit pada Senin–Sabtu: 40 menit fokus utama + 20 menit pemeliharaan proyek sekunder. Minggu untuk review dan istirahat.</small>`;$('day').value=day;$('daytitle').textContent=`Day ${day} · ${['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'][(day-1)%7]}`;$('dpct').textContent=s.p+'%';setring('darc',s.p);$('dstatus').textContent=s.p===100?'All missions complete':s.p?'Mission in progress':'Ready for takeoff';$('dcount').textContent=`${s.n} / ${s.total} tugas · ${a.filter(t=>state.checks[t.id]).reduce((v,t)=>v+t.xp,0)} XP`;let out='';names.forEach((n,g)=>{let ts=a.filter(t=>t.g===g);if(!ts.length)return;out+=`<div class="group"><h3>${n} <small>(${ts.filter(t=>state.checks[t.id]).length}/${ts.length})</small></h3>`+ts.map(t=>`<div class="task ${state.checks[t.id]?'done':''}" style="flex-wrap:wrap"><input type="checkbox" ${state.checks[t.id]?'checked':''} onchange="toggle('${t.id}')"><label style="flex:1">${t.name}<small>${t.desc}</small></label><span class="xp">+${t.xp} XP</span>${state.checks[t.id]?'':`<div style="width:100%;padding-left:30px"><textarea class="miss-reason" data-task="${t.id}" rows="2" placeholder="Keterangan jika miss: tulis alasan tugas ini terlewat..." style="width:100%;resize:vertical">${escHtml((state.missReasons||{})[t.id]||'')}</textarea></div>`}</div>`).join('')+'</div>'});$('taskgroups').innerHTML=out;['best','improve','missed','recovery'].forEach(k=>$(k).value=(state.notes[day]||{})[k]||'');renderAccountability(s.p)}
 
-$('closeDayBtn').onclick=()=>{
+$('closeDayBtn').onclick=()=>{if(currentRole==='supervisor')return;
  const s=stat(all[day-1]);
  state.evaluations[day]={...(state.evaluations[day]||{}),closed:true,exempt:false};
  save();renderDaily();
 };
-$('exemptDayBtn').onclick=()=>{
+$('exemptDayBtn').onclick=()=>{if(currentRole==='supervisor')return;
  state.evaluations[day]={closed:true,exempt:true,handwritingDone:false};
  save();renderDaily();
 };
-$('saveHandwritingBtn').onclick=()=>{
+$('saveHandwritingBtn').onclick=()=>{if(currentRole==='supervisor')return;
  if(!$('handwritingDone').checked){toast('Centang konfirmasi setelah evaluasi tangan selesai.');return;}
  state.evaluations[day]={...(state.evaluations[day]||{}),closed:true,exempt:false,handwritingDone:true};
  save();renderDaily();toast('Evaluasi tercatat');
 };
 
-window.toggle=id=>{state.checks[id]=!state.checks[id];save();renderDaily();renderHome();toast(state.checks[id]?'Mission completed · XP earned':'Checklist updated')};
-document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('miss-reason')){state.missReasons=state.missReasons||{};state.missReasons[e.target.dataset.task]=e.target.value;save();}});
+window.toggle=id=>{if(currentRole==='supervisor')return;state.checks[id]=!state.checks[id];save();renderDaily();renderHome();toast(state.checks[id]?'Mission completed · XP earned':'Checklist updated')};save();renderDaily();renderHome();toast(state.checks[id]?'Mission completed · XP earned':'Checklist updated')};
+document.addEventListener('input',e=>{if(currentRole==='supervisor')return;if(e.target.classList&&e.target.classList.contains('miss-reason')){state.missReasons=state.missReasons||{};state.missReasons[e.target.dataset.task]=e.target.value;save();}});
 
 ['best','improve','missed','recovery'].forEach(k=>$(k).addEventListener('input',()=>{state.notes[day]=state.notes[day]||{};state.notes[day][k]=$(k).value;save()}));
 function renderBadges(){let xp=totalxp(),s=stat(all.flat()),st=0;for(let i=0;i<14&&stat(all[i]).p>=70;i++)st++;let b=[['🚀','First launch','Selesaikan tugas pertama.',s.n>=1],['🛰️','Orbit explorer','Kumpulkan 100 XP.',xp>=100],['🌙','Steady rhythm','3 hari berurutan dengan progres minimal 70%.',st>=3],['🌌','Universe builder','Kumpulkan 500 XP.',xp>=500],['🏆','14-day journey','Selesaikan minimal 70% checklist.',s.p>=70],['✨','Full constellation','Selesaikan seluruh checklist.',s.p===100]];$('achievements').innerHTML=b.map(x=>`<div class="achievement ${x[3]?'':'locked'}">${x[0]} <b>${x[1]}</b> ${x[3]?'✓':''}<div class="muted">${x[2]}</div></div>`).join('');$('history').innerHTML=all.map((a,i)=>{let v=stat(a);return `<div class="metric"><span>Day ${i+1}</span><b>${v.p}% · ${v.n}/${v.total}</b></div><div class="bar"><i style="width:${v.p}%"></i></div>`}).join('')}
